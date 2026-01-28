@@ -44,7 +44,7 @@ const SuccessStep: React.FC<SuccessStepProps> = ({ clientData, onReset }) => {
               Our team will review the NDA and reach out within 24 hours to discuss your project.
             </p>
             <a
-              href="https://calendly.com/lowcode-agency/discovery"
+              href="https://lowc.dev/call"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full md:w-auto mx-auto min-w-[240px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-6 bg-primary text-white gap-2 text-base font-bold leading-normal tracking-[0.015em] hover:bg-blue-700 transition-all"

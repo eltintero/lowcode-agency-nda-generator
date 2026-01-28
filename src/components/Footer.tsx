@@ -11,8 +11,6 @@ const Footer: React.FC = () => {
           <p className="text-sm">{new Date().getFullYear()} LowCode Agency. All rights reserved.</p>
         </div>
         <div className="flex gap-6">
-          <a className="text-sm text-[#616f89] hover:text-primary transition-colors" href="https://lowcode.agency/privacy">Privacy Policy</a>
-          <a className="text-sm text-[#616f89] hover:text-primary transition-colors" href="https://lowcode.agency/terms">Terms of Use</a>
           <a className="text-sm text-[#616f89] hover:text-primary transition-colors" href="https://lowcode.agency/contact">Contact</a>
         </div>
       </div>
