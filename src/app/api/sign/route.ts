@@ -14,18 +14,19 @@ const escapeHtml = (value: unknown) =>
 
 export async function POST(request: NextRequest) {
   try {
-    const body: SignNDARequest = await request.json();
-    const { clientData, signature, turnstileToken } = body;
-
-    if (!(await verifyTurnstile(turnstileToken))) {
+    const body: SignNDARequest | null = await request.json().catch(() => null);
+    const verificationError = await verifyTurnstile(body?.turnstileToken);
+    if (verificationError) {
       return NextResponse.json(
-        { success: false, error: 'Verification failed. Reload the page and try again.' },
-        { status: 403 }
+        { success: false, error: verificationError.error },
+        { status: verificationError.status }
       );
     }
+    if (!body) return NextResponse.json({ success: false, error: 'Invalid signing request' }, { status: 400 });
+    const { clientData, signature } = body;
 
     // Validate required fields
-    if (!clientData.fullName || !clientData.email || !clientData.companyName) {
+    if (!clientData?.fullName || !clientData.email || !clientData.companyName || !signature) {
       return NextResponse.json(
         { success: false, error: 'Missing required fields' },
         { status: 400 }
