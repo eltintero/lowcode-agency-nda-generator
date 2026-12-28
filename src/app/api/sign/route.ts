@@ -4,8 +4,6 @@ import { generateNDAPDF, getJesusSignatureBase64 } from '@/lib/pdf';
 import { SignNDARequest } from '@/lib/types';
 import { verifyTurnstile } from '@/lib/turnstile';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL!;
 const TEAM_EMAILS = ['ang@lowcode.agency', 'hey@lowcode.agency', 'valeria@lowcode.agency'];
 
@@ -59,6 +57,7 @@ export async function POST(request: NextRequest) {
     const allRecipients = [clientData.email, ...TEAM_EMAILS];
 
     try {
+      const resend = new Resend(process.env.RESEND_API_KEY);
       await resend.emails.send({
         from: 'LowCode Agency NDA <nda@notifications.lowcodeagency.com>',
         to: allRecipients,
