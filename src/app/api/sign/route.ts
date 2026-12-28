@@ -4,8 +4,6 @@ import { generateNDAPDF, getJesusSignatureBase64 } from '@/lib/pdf';
 import { SignNDARequest } from '@/lib/types';
 import { verifyTurnstile } from '@/lib/turnstile';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL!;
 const TEAM_EMAILS = ['ang@lowcode.agency', 'hey@lowcode.agency', 'valeria@lowcode.agency'];
 
@@ -14,18 +12,19 @@ const escapeHtml = (value: unknown) =>
 
 export async function POST(request: NextRequest) {
   try {
-    const body: SignNDARequest = await request.json();
-    const { clientData, signature, turnstileToken } = body;
-
-    if (!(await verifyTurnstile(turnstileToken))) {
+    const body: SignNDARequest | null = await request.json().catch(() => null);
+    const verificationError = await verifyTurnstile(body?.turnstileToken);
+    if (verificationError) {
       return NextResponse.json(
-        { success: false, error: 'Verification failed. Reload the page and try again.' },
-        { status: 403 }
+        { success: false, error: verificationError.error },
+        { status: verificationError.status }
       );
     }
+    if (!body) return NextResponse.json({ success: false, error: 'Invalid signing request' }, { status: 400 });
+    const { clientData, signature } = body;
 
     // Validate required fields
-    if (!clientData.fullName || !clientData.email || !clientData.companyName) {
+    if (!clientData?.fullName || !clientData.email || !clientData.companyName || !signature) {
       return NextResponse.json(
         { success: false, error: 'Missing required fields' },
         { status: 400 }
@@ -58,6 +57,7 @@ export async function POST(request: NextRequest) {
     const allRecipients = [clientData.email, ...TEAM_EMAILS];
 
     try {
+      const resend = new Resend(process.env.RESEND_API_KEY);
       await resend.emails.send({
         from: 'LowCode Agency NDA <nda@notifications.lowcodeagency.com>',
         to: allRecipients,

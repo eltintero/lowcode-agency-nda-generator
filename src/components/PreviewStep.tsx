@@ -29,6 +29,8 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ clientData, onBack, onSign, i
   };
 
   const handleSign = () => {
+    if (isSubmitting || !token) return;
+
     if (signMethod === 'draw' && signatureDataUrl) {
       submit({ dataUrl: signatureDataUrl, type: 'draw' });
     } else if (signMethod === 'type' && typedName.trim()) {
@@ -39,7 +41,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ clientData, onBack, onSign, i
   return (
     <div className={`animate-fade-in space-y-8 ${isSubmitting ? 'pointer-events-none opacity-80' : ''}`}>
       <div className="flex flex-wrap gap-2 py-2">
-        <button onClick={onBack} className="text-[#616f89] dark:text-gray-400 text-sm font-medium hover:text-primary">NDA Generator</button>
+        <button onClick={onBack} disabled={isSubmitting} className="text-[#616f89] dark:text-gray-400 text-sm font-medium hover:text-primary">NDA Generator</button>
         <span className="text-[#616f89] dark:text-gray-600 text-sm">/</span>
         <span className="text-primary dark:text-white text-sm font-medium">Review & Sign</span>
       </div>

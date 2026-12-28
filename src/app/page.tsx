@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import FormStep from '@/components/FormStep';
@@ -11,6 +11,7 @@ import { AppStep, ClientData, SignatureData } from '@/lib/types';
 export default function Home() {
   const [step, setStep] = useState<AppStep>(AppStep.FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitting = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [clientData, setClientData] = useState<ClientData>({
     fullName: '',
@@ -27,6 +28,8 @@ export default function Home() {
   };
 
   const handleSignatureComplete = async (sig: SignatureData, turnstileToken: string) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setIsSubmitting(true);
     setError(null);
 
@@ -55,6 +58,7 @@ export default function Home() {
       console.error('Submission failed', err);
       setError(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.');
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
