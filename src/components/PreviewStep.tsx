@@ -4,25 +4,35 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { ClientData, SignatureData } from '@/lib/types';
 import SignatureCanvas from './SignatureCanvas';
+import Turnstile from './Turnstile';
 
 interface PreviewStepProps {
   clientData: ClientData;
   onBack: () => void;
-  onSign: (sig: SignatureData) => void;
+  onSign: (sig: SignatureData, token: string) => void;
   isSubmitting: boolean;
 }
 
 const PreviewStep: React.FC<PreviewStepProps> = ({ clientData, onBack, onSign, isSubmitting }) => {
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const [typedName, setTypedName] = useState('');
+  const [token, setToken] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [signMethod, setSignMethod] = useState<'draw' | 'type'>('draw');
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
+  // A token works once, so draw a new widget after each attempt.
+  const submit = (sig: SignatureData) => {
+    onSign(sig, token);
+    setToken('');
+    setAttempt((n) => n + 1);
+  };
+
   const handleSign = () => {
     if (signMethod === 'draw' && signatureDataUrl) {
-      onSign({ dataUrl: signatureDataUrl, type: 'draw' });
+      submit({ dataUrl: signatureDataUrl, type: 'draw' });
     } else if (signMethod === 'type' && typedName.trim()) {
-      onSign({ dataUrl: '', type: 'type', typedName: typedName.trim() });
+      submit({ dataUrl: '', type: 'type', typedName: typedName.trim() });
     }
   };
 
@@ -224,8 +234,9 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ clientData, onBack, onSign, i
             )}
 
             <div className="mt-6 flex flex-col gap-3">
+              <Turnstile key={attempt} onToken={setToken} />
               <button
-                disabled={isSubmitting || (signMethod === 'draw' ? !signatureDataUrl : !typedName.trim())}
+                disabled={isSubmitting || !token || (signMethod === 'draw' ? !signatureDataUrl : !typedName.trim())}
                 onClick={handleSign}
                 className="w-full py-3 bg-primary text-white font-bold rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
               >
