@@ -26,7 +26,7 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSignatureComplete = async (sig: SignatureData) => {
+  const handleSignatureComplete = async (sig: SignatureData, turnstileToken: string) => {
     setIsSubmitting(true);
     setError(null);
 
@@ -39,6 +39,7 @@ export default function Home() {
         body: JSON.stringify({
           clientData,
           signature: sig,
+          turnstileToken,
         }),
       });
 

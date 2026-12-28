@@ -21,6 +21,7 @@ export enum AppStep {
 export interface SignNDARequest {
   clientData: ClientData;
   signature: SignatureData;
+  turnstileToken: string;
 }
 
 export interface SignNDAResponse {

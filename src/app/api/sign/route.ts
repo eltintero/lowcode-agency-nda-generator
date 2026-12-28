@@ -2,16 +2,27 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { generateNDAPDF, getJesusSignatureBase64 } from '@/lib/pdf';
 import { SignNDARequest } from '@/lib/types';
+import { verifyTurnstile } from '@/lib/turnstile';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL!;
 const TEAM_EMAILS = ['ang@lowcode.agency', 'hey@lowcode.agency', 'valeria@lowcode.agency'];
 
+const escapeHtml = (value: unknown) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export async function POST(request: NextRequest) {
   try {
     const body: SignNDARequest = await request.json();
-    const { clientData, signature } = body;
+    const { clientData, signature, turnstileToken } = body;
+
+    if (!(await verifyTurnstile(turnstileToken))) {
+      return NextResponse.json(
+        { success: false, error: 'Verification failed. Reload the page and try again.' },
+        { status: 403 }
+      );
+    }
 
     // Validate required fields
     if (!clientData.fullName || !clientData.email || !clientData.companyName) {
@@ -54,14 +65,14 @@ export async function POST(request: NextRequest) {
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #2563eb;">NDA Agreement Signed</h2>
-            <p>A Mutual Non-Disclosure Agreement has been signed between <strong>${clientData.companyName}</strong> and <strong>LowCode Agency, LLC</strong>.</p>
+            <p>A Mutual Non-Disclosure Agreement has been signed between <strong>${escapeHtml(clientData.companyName)}</strong> and <strong>LowCode Agency, LLC</strong>.</p>
 
             <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
               <h3 style="margin-top: 0; color: #334155;">Signatory Details</h3>
-              <p><strong>Name:</strong> ${clientData.fullName}</p>
-              <p><strong>Company:</strong> ${clientData.companyName}</p>
-              <p><strong>Title:</strong> ${clientData.jobTitle}</p>
-              <p><strong>Email:</strong> ${clientData.email}</p>
+              <p><strong>Name:</strong> ${escapeHtml(clientData.fullName)}</p>
+              <p><strong>Company:</strong> ${escapeHtml(clientData.companyName)}</p>
+              <p><strong>Title:</strong> ${escapeHtml(clientData.jobTitle)}</p>
+              <p><strong>Email:</strong> ${escapeHtml(clientData.email)}</p>
               <p><strong>Date Signed:</strong> ${effectiveDate}</p>
             </div>
 
